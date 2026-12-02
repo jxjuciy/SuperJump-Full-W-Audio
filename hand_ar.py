@@ -1251,10 +1251,6 @@ class Player:
 class Sounds:
     def __init__(self):
         self.sounds = {}
-        self.music_volume = 0.34
-        self.effects_volume = 0.50
-        self.music_muted = False
-        self.effects_muted = False
         try:
             pygame.mixer.init(44100, -16, 1, 512)
             self.sounds = {
@@ -1273,7 +1269,7 @@ class Sounds:
         if pygame.mixer.get_init():
             try:
                 pygame.mixer.music.load(str(BASE_DIR / "audio" / "theme.ogg"))
-                pygame.mixer.music.set_volume(self.music_volume)
+                pygame.mixer.music.set_volume(0.34)
                 pygame.mixer.music.play(-1)
                 self.music_loaded = self.music_playing = True
             except (pygame.error, OSError) as exc:
@@ -1304,22 +1300,7 @@ class Sounds:
     def play(self, name):
         s = self.sounds.get(name)
         if s:
-            s.set_volume(0.0 if self.effects_muted else self.effects_volume)
             s.play()
-
-    def set_music_volume(self, value):
-        self.music_volume = max(0.0, min(1.0, float(value)))
-        pygame.mixer.music.set_volume(0.0 if self.music_muted else self.music_volume)
-
-    def set_effects_volume(self, value):
-        self.effects_volume = max(0.0, min(1.0, float(value)))
-
-    def toggle_music_muted(self):
-        self.music_muted = not self.music_muted
-        pygame.mixer.music.set_volume(0.0 if self.music_muted else self.music_volume)
-
-    def toggle_effects_muted(self):
-        self.effects_muted = not self.effects_muted
 
 
 # ------------------------------------------------------------
@@ -1358,8 +1339,6 @@ class Game:
         self.last_bad_qr = ""
         self.notice, self.notice_until = "", 0.0
         self.new_level()
-        self.menu = "lobby"
-        self.menu_from_play = False
 
     def update_viewport(self):
         display_w, display_h = self.display.get_size()
@@ -2006,70 +1985,18 @@ class Game:
                         self.update_viewport()
                     elif ev.type == pygame.MOUSEBUTTONDOWN and ev.button == 1:
                         mouse_pos = self.logical_mouse_pos(ev.pos)
-                        if self.menu == "lobby":
-                            if 332 <= mouse_pos[0] <= 692:
-                                if 210 <= mouse_pos[1] <= 262:
-                                    self.menu = None
-                                    self.lives, self.score, self.coins = 3, 0, 0
-                                    self.challenge = None
-                                    self.new_level()
-                                elif 278 <= mouse_pos[1] <= 330:
-                                    self.menu_from_play = False
-                                    self.menu = "settings"
-                                elif 346 <= mouse_pos[1] <= 398:
-                                    self.menu_from_play = False
-                                    self.menu = "instructions"
-                                elif 414 <= mouse_pos[1] <= 466:
-                                    running = False
-                        elif self.menu == "pause":
-                            if 296 <= mouse_pos[0] <= 728:
-                                if 377 <= mouse_pos[1] <= 397:
-                                    self.menu_from_play = True
-                                    self.menu = "settings"
-                                elif 408 <= mouse_pos[1] <= 428:
-                                    self.menu_from_play = True
-                                    self.menu = "instructions"
-                        elif self.menu == "settings":
-                            if 280 <= mouse_pos[0] <= 744:
-                                if 214 <= mouse_pos[1] <= 234:
-                                    self.sounds.set_music_volume((mouse_pos[0] - 280) / 464)
-                                elif 306 <= mouse_pos[1] <= 326:
-                                    self.sounds.set_effects_volume((mouse_pos[0] - 280) / 464)
-                            if 680 <= mouse_pos[0] <= 744:
-                                if 198 <= mouse_pos[1] <= 218:
-                                    self.sounds.toggle_music_muted()
-                                elif 290 <= mouse_pos[1] <= 310:
-                                    self.sounds.toggle_effects_muted()
-                        elif self.state == "play" and not self.scanning and not self.paused:
+                        if self.state == "play" and not self.scanning and not self.paused:
                             if self.interface.buttons["jump"].collidepoint(mouse_pos):
                                 self.key_jump = self.interface.mouse_jump = True
                             elif self.interface.buttons["punch"].collidepoint(mouse_pos):
                                 self.key_punch = True
                     elif ev.type == pygame.MOUSEBUTTONUP and ev.button == 1:
                         self.interface.mouse_jump = False
-                    elif ev.type == pygame.MOUSEMOTION and ev.buttons[0] and self.menu == "settings":
-                        mouse_pos = self.logical_mouse_pos(ev.pos)
-                        if 214 <= mouse_pos[1] <= 234:
-                            self.sounds.set_music_volume((mouse_pos[0] - 280) / 464)
-                        elif 306 <= mouse_pos[1] <= 326:
-                            self.sounds.set_effects_volume((mouse_pos[0] - 280) / 464)
                     elif ev.type == pygame.WINDOWFOCUSLOST:
                         self.interface.mouse_jump = False
                     elif ev.type == pygame.KEYDOWN:
                         if ev.key == pygame.K_ESCAPE:
-                            if self.menu in ("settings", "instructions"):
-                                self.menu = "pause" if self.menu_from_play else "lobby"
-                            elif self.menu == "pause":
-                                self.menu = None
-                                self.paused = False
-                            elif self.menu == "lobby":
-                                running = False
-                            elif self.scanning:
-                                self.set_scanning(False)
-                            else:
-                                self.menu_from_play = True
-                                self.menu = "pause"
-                                self.paused = True
+                            running = False
                         elif ev.key == pygame.K_F11 or (
                                 ev.key == pygame.K_RETURN and ev.mod & pygame.KMOD_ALT):
                             self.toggle_fullscreen()
@@ -2082,19 +2009,7 @@ class Game:
                         elif ev.key == pygame.K_c:
                             self.gest.recalibrate()
                         elif ev.key == pygame.K_p:
-                            if self.menu is None:
-                                self.menu_from_play = True
-                                self.menu = "pause"
-                                self.paused = True
-                            elif self.menu == "pause":
-                                self.menu = None
-                                self.paused = False
-                        elif ev.key == pygame.K_s and self.menu == "pause":
-                            self.menu_from_play = True
-                            self.menu = "settings"
-                        elif ev.key == pygame.K_i and self.menu == "pause":
-                            self.menu_from_play = True
-                            self.menu = "instructions"
+                            self.paused = not self.paused
                         elif ev.key == pygame.K_r:
                             self.lives, self.score, self.coins = 3, 0, 0
                             self.challenge = None
@@ -2109,13 +2024,11 @@ class Game:
                 if self.scanning:
                     self.gest.update()      # game is frozen while the QR is being scanned
                     self.poll_scan()
-                elif self.menu is not None:
-                    self.gest.update()
                 elif not self.paused:
                     self.update(dt)
                 else:
                     self.gest.update()
-                self.sounds.set_music_playing(self.menu is None and self.state == "play" and not self.paused and not self.scanning)
+                self.sounds.set_music_playing(self.state == "play" and not self.paused and not self.scanning)
                 self.draw(t)
                 self.display.fill((0, 0, 0))
                 scaled = pygame.transform.scale(self.screen, self.viewport.size)

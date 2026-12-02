@@ -146,51 +146,8 @@ class Interface:
             y = 239 + i*36
             self.label(action,296,y,20,MINT)
             self.label(gesture,396,y,24)
-        self.label('P Resume',296,377,24,GOLD)
-        self.label('S Settings',426,377,24,GOLD)
-        self.label('I Instructions',576,377,24,GOLD)
-        self.label('Q Scan QR      C Recalibrate',296,408,20,GOLD)
-        self.label('Esc Resume',540,408,20,GOLD)
-
-    def lobby(self, game):
-        self.panel(212, 58, 600, 460)
-        self.label('SUPERJUMP', 512, 82, 68, GOLD, True)
-        self.label('Face and hand platform adventure', 512, 148, 24, MUTED, True)
-        for i, text in enumerate(('PLAY', 'SETTINGS', 'INSTRUCTIONS', 'QUIT')):
-            y = 210 + i * 68
-            rect = pygame.Rect(332, y, 360, 52)
-            hover = rect.collidepoint(game.mouse_pos)
-            self.panel(rect.x, rect.y, rect.w, rect.h, GOLD if hover else MINT)
-            self.label(text, rect.centerx, rect.y + 11, 32, GOLD if hover else WHITE, True)
-
-    def settings(self, game):
-        self.panel(212, 78, 600, 420)
-        self.label('SETTINGS', 512, 108, 48, GOLD, True)
-        self.label('Background Music', 280, 198, 24)
-        self.label('Sound Effects', 280, 290, 24)
-        for y, value in ((224, game.sounds.music_volume), (316, game.sounds.effects_volume)):
-            pygame.draw.rect(self.screen, EDGE, (280, y, 464, 10), border_radius=5)
-            pygame.draw.rect(self.screen, MINT, (280, y, int(464 * value), 10), border_radius=5)
-            pygame.draw.circle(self.screen, GOLD, (280 + int(464 * value), y + 5), 12)
-        self.label('MUTE', 680, 198, 20, CORAL if game.sounds.music_muted else MUTED)
-        self.label('MUTE', 680, 290, 20, CORAL if game.sounds.effects_muted else MUTED)
-        self.label('ESC / BACK', 512, 422, 24, GOLD, True)
-
-    def instructions(self):
-        self.panel(212, 78, 600, 420)
-        self.label('INSTRUCTIONS', 512, 108, 48, GOLD, True)
-        instructions = (
-            ('MOVE', 'Tilt your head left or right'),
-            ('JUMP', 'Open your mouth; hold for extra height'),
-            ('PUNCH', 'Make a fist'),
-            ('KEYBOARD', 'A/D, arrows, Space, F, C, R, P'),
-            ('ESC', 'Resume, go back, or quit'),
-        )
-        for i, (action, text) in enumerate(instructions):
-            y = 178 + i * 48
-            self.label(action, 280, y, 20, MINT)
-            self.label(text, 390, y, 22)
-        self.label('ESC / BACK', 512, 442, 24, GOLD, True)
+        self.label('P  Resume      Q  Scan QR      C  Recalibrate',296,377,24,GOLD)
+        self.label('F11 / Alt+Enter: Toggle fullscreen',296,408,20,GOLD)
 
     def result(self, game):
         win = game.state == 'win'
@@ -226,22 +183,6 @@ class Interface:
             self.label('QR saved in challenges/',766,427,20,MUTED,True)
 
     def draw(self, game):
-        if getattr(game, 'menu', None) == 'lobby':
-            self.screen.blit(self.scrim, (0, 0))
-            self.lobby(game)
-            return
-        if getattr(game, 'menu', None) == 'settings':
-            self.screen.blit(self.scrim, (0, 0))
-            self.settings(game)
-            return
-        if getattr(game, 'menu', None) == 'instructions':
-            self.screen.blit(self.scrim, (0, 0))
-            self.instructions()
-            return
-        if getattr(game, 'menu', None) == 'pause':
-            self.screen.blit(self.scrim, (0, 0))
-            self.pause()
-            return
         self.hud(game)
         self.controls(game)
         if game.scanning or game.paused or game.state in ('win','gameover'):
